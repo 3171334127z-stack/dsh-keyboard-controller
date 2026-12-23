@@ -1,0 +1,23 @@
+# Build artifacts and Gradle caches
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Signing keys and local secrets
+*.jks
+*.keystore
+keyboard-controller-token
+.env
+.env.*
+
+# Node
+node_modules/
+plugin/node_modules/
+
+# Distribution outputs (uploaded to GitHub Releases, not git tree)
+dist/

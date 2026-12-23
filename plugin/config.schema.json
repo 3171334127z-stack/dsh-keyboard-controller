@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.dsh/schemas/dsh-keyboard-controller.config.json",
+  "title": "DSH Keyboard Controller Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "host": {
+      "type": "string",
+      "default": "127.0.0.1",
+      "description": "Host address of the Android companion bridge server."
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "default": 18765,
+      "description": "TCP port of the Android companion bridge server."
+    },
+    "useTls": {
+      "type": "boolean",
+      "default": false,
+      "description": "Use HTTPS when connecting to the companion bridge (recommended if non-loopback)."
+    },
+    "token": {
+      "type": "string",
+      "description": "Optional literal Bearer token. Prefer tokenEnv or tokenFile instead."
+    },
+    "tokenEnv": {
+      "type": "string",
+      "default": "DSH_KEYBOARD_TOKEN",
+      "description": "Environment variable holding the companion Bearer token."
+    },
+    "tokenFile": {
+      "type": "string",
+      "default": "",
+      "description": "Path to a file containing the companion Bearer token."
+    },
+    "defaultSpeed": {
+      "type": "string",
+      "enum": ["FAST", "NORMAL", "NATURAL"],
+      "default": "NORMAL"
+    },
+    "preferredMethod": {
+      "type": "string",
+      "enum": ["auto", "input_connection", "set_text", "clipboard"],
+      "default": "auto"
+    },
+    "autoPreferInputConnection": {
+      "type": "boolean",
+      "default": true
+    },
+    "allowClipboardFallback": {
+      "type": "boolean",
+      "default": true
+    },
+    "allowPasswordFields": {
+      "type": "boolean",
+      "default": false,
+      "description": "Always false by default; the Android companion refuses password fields to preserve OS security boundaries."
+    },
+    "fast": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chunkSize": { "type": "integer", "minimum": 1, "maximum": 256, "default": 24 },
+        "chunkDelayMs": { "type": "integer", "minimum": 0, "maximum": 2000, "default": 12 }
+      }
+    },
+    "normal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chunkSize": { "type": "integer", "minimum": 1, "maximum": 64, "default": 1 },
+        "chunkDelayMs": { "type": "integer", "minimum": 0, "maximum": 2000, "default": 28 },
+        "punctuationPauseMs": { "type": "integer", "minimum": 0, "maximum": 5000, "default": 70 },
+        "newlinePauseMs": { "type": "integer", "minimum": 0, "maximum": 5000, "default": 110 }
+      }
+    },
+    "natural": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "charDelayMs": { "type": "integer", "minimum": 0, "maximum": 2000, "default": 65 },
+        "jitterMs": { "type": "integer", "minimum": 0, "maximum": 1000, "default": 25 },
+        "punctuationPauseMs": { "type": "integer", "minimum": 0, "maximum": 5000, "default": 220 },
+        "newlinePauseMs": { "type": "integer", "minimum": 0, "maximum": 5000, "default": 280 }
+      }
+    },
+    "requestTimeoutMs": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 120000,
+      "default": 30000
+    },
+    "typingTimeoutMs": {
+      "type": "integer",
+      "minimum": 5000,
+      "maximum": 600000,
+      "default": 180000
+    },
+    "maxTextLength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000,
+      "default": 20000
+    },
+    "maxBackspaceCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20000,
+      "default": 5000
+    }
+  }
+}

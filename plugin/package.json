@@ -1,0 +1,50 @@
+{
+  "name": "dsh-keyboard-controller",
+  "version": "1.0.0",
+  "description": "DSH Android keyboard controller plugin: lets DSH Agents type text, send key events, pause/resume/stop, and monitor progress on the active Android keyboard without replacing the user's IME or requiring ADB.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./config": "./lib/config.js",
+    "./client": "./lib/client.js",
+    "./tools": "./lib/tools.js",
+    "./compat": "./lib/compat.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib/",
+    "skills/",
+    "cordis.patch.yml",
+    "config.schema.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "android",
+    "keyboard",
+    "accessibility",
+    "input-connection"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.0-rc.1 <0.4.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "engines": {
+      "dsh": ">=0.2.0-rc.1 <0.4.0"
+    }
+  },
+  "scripts": {
+    "test": "node --test ../tests/plugin/*.test.mjs"
+  }
+}

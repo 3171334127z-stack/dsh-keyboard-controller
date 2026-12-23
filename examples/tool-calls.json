@@ -1,0 +1,94 @@
+{
+  "description": "DSH Keyboard Controller 8 个工具调用参数示例",
+  "examples": [
+    {
+      "tool": "keyboard_status",
+      "description": "检查服务连接、无障碍权限、AccessibilityInputConnection 可用性、默认输入法（未更换）和当前任务进度。",
+      "arguments": {}
+    },
+    {
+      "tool": "keyboard_type",
+      "description": "FAST 模式：快速连续输入中英文、数字与标点。",
+      "arguments": {
+        "text": "你好，这是 DSH Keyboard Controller 的快速连续输入测试：1234567890，abcdefg！",
+        "speed": "FAST"
+      }
+    },
+    {
+      "tool": "keyboard_type",
+      "description": "NORMAL 模式：普通速度稳定逐字输入，在光标处追加而不覆盖已有内容。",
+      "arguments": {
+        "text": "今天下午 3 点开会，请带上方案文档。",
+        "speed": "NORMAL",
+        "replace": false
+      }
+    },
+    {
+      "tool": "keyboard_type",
+      "description": "NATURAL 模式：自定义字符间隔、抖动与标点/换行停顿。",
+      "arguments": {
+        "text": "第一行，先停顿一下。\n第二行！节奏更自然？是的。",
+        "speed": {
+          "mode": "NATURAL",
+          "charDelayMs": 80,
+          "jitterMs": 20,
+          "punctuationPauseMs": 260,
+          "newlinePauseMs": 320
+        },
+        "wait": true
+      }
+    },
+    {
+      "tool": "keyboard_type",
+      "description": "异步长文本输入：立即返回 taskId，便于随后调用 keyboard_pause / keyboard_resume / keyboard_stop / keyboard_status。",
+      "arguments": {
+        "text": "这是一段较长的异步输入文本，用于演示任务暂停、恢复、进度反馈与即时停止控制。",
+        "speed": "NATURAL",
+        "wait": false
+      }
+    },
+    {
+      "tool": "keyboard_pause",
+      "description": "在安全边界暂停当前输入任务。",
+      "arguments": {}
+    },
+    {
+      "tool": "keyboard_resume",
+      "description": "恢复已暂停的输入任务（可选 wait: true 等待完成）。",
+      "arguments": {
+        "wait": true,
+        "returnOnPause": true
+      }
+    },
+    {
+      "tool": "keyboard_stop",
+      "description": "立即停止当前正在运行或暂停的输入/退格任务。",
+      "arguments": {}
+    },
+    {
+      "tool": "keyboard_press",
+      "description": "发送按键事件或编辑动作（如 left/right/space/tab/select_all/copy/paste/cut/back）。",
+      "arguments": {
+        "key": "left",
+        "repeat": 3,
+        "meta": ["shift"]
+      }
+    },
+    {
+      "tool": "keyboard_enter",
+      "description": "触发 IME 动作键（send / search / go / done / next / previous）或自动判断换行。",
+      "arguments": {
+        "mode": "action",
+        "action": "search"
+      }
+    },
+    {
+      "tool": "keyboard_backspace",
+      "description": "从光标向前删除 5 个 Unicode 字符（正确处理中文与 Emoji 代理对）。",
+      "arguments": {
+        "count": 5,
+        "speed": "NORMAL"
+      }
+    }
+  ]
+}

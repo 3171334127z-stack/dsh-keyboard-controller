@@ -1,0 +1,38 @@
+- insert:
+    - id: keyboard-controller
+      name: dsh-keyboard-controller
+      config:
+        # Local companion service address (default loopback; no PC ADB required).
+        host: "127.0.0.1"
+        port: 18765
+        useTls: false
+        # Authentication token lookup order: explicit `token` -> env `tokenEnv` -> `tokenFile` -> ~/.dsh/keyboard-controller-token
+        tokenEnv: "DSH_KEYBOARD_TOKEN"
+        tokenFile: ""
+        # Default speed preset: FAST | NORMAL | NATURAL
+        defaultSpeed: "NORMAL"
+        # Default NATURAL mode timing (ms)
+        natural:
+          charDelayMs: 65
+          jitterMs: 25
+          punctuationPauseMs: 220
+          newlinePauseMs: 280
+        # Default FAST / NORMAL chunking settings (ms / Unicode graphemes)
+        fast:
+          chunkSize: 24
+          chunkDelayMs: 12
+        normal:
+          chunkSize: 1
+          chunkDelayMs: 28
+          punctuationPauseMs: 70
+          newlinePauseMs: 110
+        # Compatibility & safety
+        preferredMethod: "auto"
+        autoPreferInputConnection: true
+        allowClipboardFallback: true
+        allowPasswordFields: false
+        # Limits & timeouts
+        requestTimeoutMs: 30000
+        typingTimeoutMs: 180000
+        maxTextLength: 20000
+        maxBackspaceCount: 5000
