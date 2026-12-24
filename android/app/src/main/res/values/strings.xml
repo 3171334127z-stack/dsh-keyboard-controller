@@ -10,7 +10,11 @@
     <string name="notif_paused_title">Typing paused (%1$d%%)</string>
     <string name="section_status">Service Status</string>
     <string name="section_bridge_auth">Local Bridge &amp; Auth</string>
-    <string name="section_speed">Default Speed &amp; NATURAL Rhythm</string>
+    <string name="section_speed">Default Speed &amp; Rhythm</string>
+    <string name="speed_summary_fast">Active: FAST · chunked %1$d units / %2$d ms (sliders disabled)</string>
+    <string name="speed_summary_normal">Active: NORMAL · %1$d ms/char, punct +%2$d ms, newline +%3$d ms</string>
+    <string name="speed_summary_natural">Active: NATURAL · %1$d±%2$d ms/char, punct +%3$d ms, newline +%4$d ms</string>
+    <string name="speed_sliders_hint">Applies automatically when DSH calls keyboard_type without specifying speed.</string>
     <string name="section_task">Live Typing Task</string>
     <string name="section_playground">Test Input Playground</string>
     <string name="playground_hint">Use these fields to test single-line, multiline, search action, and password protection refusal.</string>

@@ -1,8 +1,10 @@
 import {
+  DEFAULT_SPEED_CHOICES,
   ENTER_ACTIONS,
   ENTER_MODES,
   INPUT_METHODS,
   SPEED_MODES,
+  buildTypeSpeedPayload,
   resolveSpeedProfile,
 } from './config.js'
 import { detectDshHostEnvironment } from './compat.js'
@@ -124,8 +126,8 @@ export function createKeyboardTools({ client, config, env = process.env }) {
           description: `要输入的文本内容（最长 ${config.maxTextLength} 字符）。`,
         },
         speed: {
-          oneOf: [{ type: 'string', enum: [...SPEED_MODES] }, SPEED_OBJECT_SCHEMA],
-          description: '输入速度预设（FAST | NORMAL | NATURAL）或自定义参数对象。',
+          oneOf: [{ type: 'string', enum: [...DEFAULT_SPEED_CHOICES] }, SPEED_OBJECT_SCHEMA],
+          description: '输入速度预设（DEVICE=跟随手机端设置，FAST | NORMAL | NATURAL）或自定义参数对象。',
         },
         method: {
           type: 'string',
@@ -164,9 +166,9 @@ export function createKeyboardTools({ client, config, env = process.env }) {
           }
         }
 
-        let speedProfile
+        let speedPayload
         try {
-          speedProfile = resolveSpeedProfile(args.speed, config, {
+          speedPayload = buildTypeSpeedPayload(args.speed, config, {
             charDelayMs: args.charDelayMs,
             chunkDelayMs: args.chunkDelayMs,
             chunkSize: args.chunkSize,
@@ -186,8 +188,7 @@ export function createKeyboardTools({ client, config, env = process.env }) {
         const started = await client.startType(
           {
             text,
-            speed: speedProfile.mode,
-            speedConfig: speedProfile,
+            ...speedPayload,
             method,
             replace,
             allowClipboardFallback: config.allowClipboardFallback,

@@ -14,7 +14,8 @@ object ProtocolCodec {
     fun parseTypeRequest(
         json: JSONObject,
         defaultSpeedProfile: SpeedProfile = SpeedProfile.DEFAULT_NORMAL,
-        maxTextLength: Int = DEFAULT_MAX_TEXT_LENGTH
+        maxTextLength: Int = DEFAULT_MAX_TEXT_LENGTH,
+        modeFallback: (SpeedMode) -> SpeedProfile = { SpeedProfile.forMode(it) }
     ): TypeRequest {
         val text = if (json.has("text") && !json.isNull("text")) json.getString("text") else ""
         if (text.isEmpty()) {
@@ -24,7 +25,7 @@ object ProtocolCodec {
             throw TextTooLongException("text length ${text.length} exceeds limit $maxTextLength")
         }
 
-        val speedProfile = parseSpeedProfile(json, defaultSpeedProfile)
+        val speedProfile = parseSpeedProfile(json, defaultSpeedProfile, modeFallback)
         val method = InputMethodMode.parse(optNonNullString(json, "method"), InputMethodMode.AUTO)
         val replace = json.optBoolean("replace", false)
         val allowClipboardFallback = json.optBoolean("allowClipboardFallback", true)
@@ -45,13 +46,14 @@ object ProtocolCodec {
     fun parseBackspaceRequest(
         json: JSONObject,
         defaultSpeedProfile: SpeedProfile = SpeedProfile.DEFAULT_FAST,
-        maxCount: Int = DEFAULT_MAX_BACKSPACE_COUNT
+        maxCount: Int = DEFAULT_MAX_BACKSPACE_COUNT,
+        modeFallback: (SpeedMode) -> SpeedProfile = { SpeedProfile.forMode(it) }
     ): BackspaceRequest {
         val count = json.optInt("count", 1)
         if (count < 1 || count > maxCount) {
             throw IllegalArgumentException("count must be between 1 and $maxCount")
         }
-        val speedProfile = parseSpeedProfile(json, defaultSpeedProfile)
+        val speedProfile = parseSpeedProfile(json, defaultSpeedProfile, modeFallback)
         val method = InputMethodMode.parse(optNonNullString(json, "method"), InputMethodMode.AUTO)
         val allowPasswordFields = json.optBoolean("allowPasswordFields", false)
         return BackspaceRequest(
@@ -62,9 +64,18 @@ object ProtocolCodec {
         )
     }
 
-    fun parseSpeedProfile(json: JSONObject, fallback: SpeedProfile): SpeedProfile {
-        val mode = SpeedMode.parse(optNonNullString(json, "speed"), fallback.mode)
-        val base = if (mode == fallback.mode) fallback else SpeedProfile.forMode(mode)
+    fun parseSpeedProfile(
+        json: JSONObject,
+        fallback: SpeedProfile,
+        modeFallback: (SpeedMode) -> SpeedProfile = { SpeedProfile.forMode(it) }
+    ): SpeedProfile {
+        val rawSpeed = optNonNullString(json, "speed")
+        val mode = if (rawSpeed == null || rawSpeed.equals("DEVICE", ignoreCase = true)) {
+            fallback.mode
+        } else {
+            SpeedMode.parse(rawSpeed, fallback.mode)
+        }
+        val base = if (mode == fallback.mode) fallback else modeFallback(mode)
         val cfg = json.optJSONObject("speedConfig")
 
         fun optLongBound(key: String, def: Long, min: Long, max: Long): Long {
@@ -101,6 +112,15 @@ object ProtocolCodec {
             newlinePauseMs = newlinePauseMs
         )
     }
+
+    fun speedProfileToJson(profile: SpeedProfile): JSONObject = JSONObject()
+        .put("mode", profile.mode.name)
+        .put("chunkSize", profile.chunkSize)
+        .put("charDelayMs", profile.charDelayMs)
+        .put("chunkDelayMs", profile.chunkDelayMs)
+        .put("jitterMs", profile.jitterMs)
+        .put("punctuationPauseMs", profile.punctuationPauseMs)
+        .put("newlinePauseMs", profile.newlinePauseMs)
 
     fun parseMetaList(array: JSONArray?): List<String> {
         if (array == null) return emptyList()

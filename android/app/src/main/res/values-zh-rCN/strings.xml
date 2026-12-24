@@ -10,7 +10,11 @@
     <string name="notif_paused_title">输入已暂停（%1$d%%）</string>
     <string name="section_status">服务状态</string>
     <string name="section_bridge_auth">本地桥接与认证</string>
-    <string name="section_speed">默认速度与 NATURAL 节奏</string>
+    <string name="section_speed">默认速度与节奏</string>
+    <string name="speed_summary_fast">当前生效：FAST · 分块 %1$d 字符 / %2$d ms（固定高速，滑块禁用）</string>
+    <string name="speed_summary_normal">当前生效：NORMAL · %1$d ms/字，标点 +%2$d ms，换行 +%3$d ms</string>
+    <string name="speed_summary_natural">当前生效：NATURAL · %1$d±%2$d ms/字，标点 +%3$d ms，换行 +%4$d ms</string>
+    <string name="speed_sliders_hint">DSH 未显式指定速度时自动使用此处手机端设置。</string>
     <string name="section_task">当前输入任务</string>
     <string name="section_playground">内置输入测试区</string>
     <string name="playground_hint">用于验证单行、多行、搜索动作键以及密码框安全拦截。</string>

@@ -10,7 +10,8 @@
     # 推荐通过环境变量 DSH_KEYBOARD_TOKEN 或 tokenFile 提供令牌，不要在仓库中提交真实令牌
     tokenEnv: "DSH_KEYBOARD_TOKEN"
     tokenFile: ""
-    defaultSpeed: "NORMAL"
+    # 默认 DEVICE：直接跟随手机 App 当前选中的模式与滑块；如需由服务端覆盖可改为 FAST / NORMAL / NATURAL
+    defaultSpeed: "DEVICE"
     preferredMethod: "auto"
     autoPreferInputConnection: true
     allowClipboardFallback: true
@@ -20,14 +21,14 @@
       chunkDelayMs: 12
     normal:
       chunkSize: 1
-      chunkDelayMs: 28
-      punctuationPauseMs: 70
-      newlinePauseMs: 110
+      chunkDelayMs: 45
+      punctuationPauseMs: 120
+      newlinePauseMs: 180
     natural:
-      charDelayMs: 65
+      charDelayMs: 90
       jitterMs: 25
-      punctuationPauseMs: 220
-      newlinePauseMs: 280
+      punctuationPauseMs: 260
+      newlinePauseMs: 340
     requestTimeoutMs: 30000
     typingTimeoutMs: 180000
     maxTextLength: 20000

@@ -5,7 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import plugin, { apply, inject, name } from '../../plugin/index.js'
-import { normalizeConfig, resolveAuthToken, resolveSpeedProfile } from '../../plugin/lib/config.js'
+import { buildTypeSpeedPayload, normalizeConfig, resolveAuthToken, resolveSpeedProfile } from '../../plugin/lib/config.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PLUGIN_DIR = path.join(ROOT, 'plugin')
@@ -300,6 +300,23 @@ test('config normalization and speed profiles support FAST, NORMAL, NATURAL, and
     token: '',
     source: 'missing',
   })
+
+  const deviceCfg = normalizeConfig({})
+  assert.equal(deviceCfg.defaultSpeed, 'DEVICE')
+  assert.deepEqual(buildTypeSpeedPayload(undefined, deviceCfg), {})
+  assert.deepEqual(buildTypeSpeedPayload('DEVICE', deviceCfg), {})
+  assert.deepEqual(buildTypeSpeedPayload('NATURAL', deviceCfg), { speed: 'NATURAL' })
+  assert.deepEqual(
+    buildTypeSpeedPayload({ mode: 'NATURAL', charDelayMs: 130 }, deviceCfg),
+    { speed: 'NATURAL', speedConfig: { charDelayMs: 130 } },
+  )
+  assert.deepEqual(
+    buildTypeSpeedPayload(undefined, deviceCfg, { charDelayMs: 150 }),
+    { speedConfig: { charDelayMs: 150 } },
+  )
+  const explicitCfg = normalizeConfig({ defaultSpeed: 'NATURAL', natural: { charDelayMs: 110 } })
+  assert.equal(buildTypeSpeedPayload(undefined, explicitCfg).speed, 'NATURAL')
+  assert.equal(buildTypeSpeedPayload(undefined, explicitCfg).speedConfig.charDelayMs, 110)
 })
 
 test('end-to-end tool calls over loopback bridge support type, pause, resume, stop, press, enter, backspace, and status', async () => {

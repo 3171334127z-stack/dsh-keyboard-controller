@@ -38,8 +38,9 @@
     },
     "defaultSpeed": {
       "type": "string",
-      "enum": ["FAST", "NORMAL", "NATURAL"],
-      "default": "NORMAL"
+      "enum": ["DEVICE", "FAST", "NORMAL", "NATURAL"],
+      "default": "DEVICE",
+      "description": "DEVICE follows the Android companion App's active mode and sliders; FAST/NORMAL/NATURAL override them from plugin config."
     },
     "preferredMethod": {
       "type": "string",

@@ -24,6 +24,18 @@ class ControllerPrefs(context: Context) {
         }.getOrDefault(SpeedMode.NORMAL)
         set(value) = prefs.edit().putString(KEY_DEFAULT_SPEED, value.name).apply()
 
+    var normalCharDelayMs: Long
+        get() = prefs.getLong(KEY_NORM_CHAR_DELAY, SpeedProfile.DEFAULT_NORMAL.charDelayMs).coerceIn(0, 2000)
+        set(value) = prefs.edit().putLong(KEY_NORM_CHAR_DELAY, value.coerceIn(0, 2000)).apply()
+
+    var normalPunctuationPauseMs: Long
+        get() = prefs.getLong(KEY_NORM_PUNCT_PAUSE, SpeedProfile.DEFAULT_NORMAL.punctuationPauseMs).coerceIn(0, 5000)
+        set(value) = prefs.edit().putLong(KEY_NORM_PUNCT_PAUSE, value.coerceIn(0, 5000)).apply()
+
+    var normalNewlinePauseMs: Long
+        get() = prefs.getLong(KEY_NORM_NEWLINE_PAUSE, SpeedProfile.DEFAULT_NORMAL.newlinePauseMs).coerceIn(0, 5000)
+        set(value) = prefs.edit().putLong(KEY_NORM_NEWLINE_PAUSE, value.coerceIn(0, 5000)).apply()
+
     var naturalCharDelayMs: Long
         get() = prefs.getLong(KEY_NAT_CHAR_DELAY, SpeedProfile.DEFAULT_NATURAL.charDelayMs).coerceIn(0, 2000)
         set(value) = prefs.edit().putLong(KEY_NAT_CHAR_DELAY, value.coerceIn(0, 2000)).apply()
@@ -70,22 +82,29 @@ class ControllerPrefs(context: Context) {
         return fresh
     }
 
-    fun defaultSpeedProfile(): SpeedProfile {
-        val mode = defaultSpeedMode
-        return when (mode) {
-            SpeedMode.FAST -> SpeedProfile.DEFAULT_FAST
-            SpeedMode.NORMAL -> SpeedProfile.DEFAULT_NORMAL
-            SpeedMode.NATURAL -> SpeedProfile(
-                mode = SpeedMode.NATURAL,
-                chunkSize = 1,
-                charDelayMs = naturalCharDelayMs,
-                chunkDelayMs = naturalCharDelayMs,
-                jitterMs = naturalJitterMs,
-                punctuationPauseMs = naturalPunctuationPauseMs,
-                newlinePauseMs = naturalNewlinePauseMs
-            )
-        }
+    fun speedProfileForMode(mode: SpeedMode): SpeedProfile = when (mode) {
+        SpeedMode.FAST -> SpeedProfile.DEFAULT_FAST
+        SpeedMode.NORMAL -> SpeedProfile(
+            mode = SpeedMode.NORMAL,
+            chunkSize = 1,
+            charDelayMs = normalCharDelayMs,
+            chunkDelayMs = normalCharDelayMs,
+            jitterMs = 0,
+            punctuationPauseMs = normalPunctuationPauseMs,
+            newlinePauseMs = normalNewlinePauseMs
+        )
+        SpeedMode.NATURAL -> SpeedProfile(
+            mode = SpeedMode.NATURAL,
+            chunkSize = 1,
+            charDelayMs = naturalCharDelayMs,
+            chunkDelayMs = naturalCharDelayMs,
+            jitterMs = naturalJitterMs,
+            punctuationPauseMs = naturalPunctuationPauseMs,
+            newlinePauseMs = naturalNewlinePauseMs
+        )
     }
+
+    fun defaultSpeedProfile(): SpeedProfile = speedProfileForMode(defaultSpeedMode)
 
     companion object {
         const val DEFAULT_PORT = 18765
@@ -93,6 +112,9 @@ class ControllerPrefs(context: Context) {
         private const val KEY_PORT = "port"
         private const val KEY_LAN_MODE = "lan_mode"
         private const val KEY_DEFAULT_SPEED = "default_speed"
+        private const val KEY_NORM_CHAR_DELAY = "norm_char_delay_ms"
+        private const val KEY_NORM_PUNCT_PAUSE = "norm_punct_pause_ms"
+        private const val KEY_NORM_NEWLINE_PAUSE = "norm_newline_pause_ms"
         private const val KEY_NAT_CHAR_DELAY = "nat_char_delay_ms"
         private const val KEY_NAT_JITTER = "nat_jitter_ms"
         private const val KEY_NAT_PUNCT_PAUSE = "nat_punct_pause_ms"

@@ -1,6 +1,6 @@
 {
   "name": "dsh-keyboard-controller",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "DSH Android keyboard controller plugin: lets DSH Agents type text, send key events, pause/resume/stop, and monitor progress on the active Android keyboard without replacing the user's IME or requiring ADB.",
   "type": "module",
   "main": "index.js",

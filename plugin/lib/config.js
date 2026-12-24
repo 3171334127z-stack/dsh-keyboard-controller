@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 export const SPEED_MODES = Object.freeze(['FAST', 'NORMAL', 'NATURAL'])
+export const DEFAULT_SPEED_CHOICES = Object.freeze(['DEVICE', 'FAST', 'NORMAL', 'NATURAL'])
 export const INPUT_METHODS = Object.freeze(['auto', 'input_connection', 'set_text', 'clipboard'])
 export const ENTER_MODES = Object.freeze(['auto', 'action', 'newline'])
 export const ENTER_ACTIONS = Object.freeze(['send', 'search', 'go', 'done', 'next', 'previous'])
@@ -14,7 +15,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   token: '',
   tokenEnv: 'DSH_KEYBOARD_TOKEN',
   tokenFile: '',
-  defaultSpeed: 'NORMAL',
+  defaultSpeed: 'DEVICE',
   preferredMethod: 'auto',
   autoPreferInputConnection: true,
   allowClipboardFallback: true,
@@ -28,17 +29,17 @@ export const DEFAULT_CONFIG = Object.freeze({
   }),
   normal: Object.freeze({
     chunkSize: 1,
-    chunkDelayMs: 28,
-    punctuationPauseMs: 70,
-    newlinePauseMs: 110,
+    chunkDelayMs: 45,
+    punctuationPauseMs: 120,
+    newlinePauseMs: 180,
     jitterMs: 0,
   }),
   natural: Object.freeze({
     chunkSize: 1,
-    charDelayMs: 65,
+    charDelayMs: 90,
     jitterMs: 25,
-    punctuationPauseMs: 220,
-    newlinePauseMs: 280,
+    punctuationPauseMs: 260,
+    newlinePauseMs: 340,
   }),
   requestTimeoutMs: 30000,
   typingTimeoutMs: 180000,
@@ -71,7 +72,9 @@ function asString(value, fallback = '') {
 export function normalizeConfig(raw = {}) {
   const input = raw && typeof raw === 'object' ? raw : {}
   const defaultSpeedRaw = asString(input.defaultSpeed, DEFAULT_CONFIG.defaultSpeed).toUpperCase()
-  const defaultSpeed = SPEED_MODES.includes(defaultSpeedRaw) ? defaultSpeedRaw : DEFAULT_CONFIG.defaultSpeed
+  const defaultSpeed = DEFAULT_SPEED_CHOICES.includes(defaultSpeedRaw)
+    ? defaultSpeedRaw
+    : DEFAULT_CONFIG.defaultSpeed
 
   const preferredMethodRaw = asString(input.preferredMethod, DEFAULT_CONFIG.preferredMethod).toLowerCase()
   const preferredMethod = INPUT_METHODS.includes(preferredMethodRaw)
@@ -248,20 +251,23 @@ function expandHome(filePath) {
 }
 
 export function resolveSpeedProfile(speedInput, config, inlineOverrides = {}) {
-  let mode = config.defaultSpeed
+  let mode = config.defaultSpeed === 'DEVICE' ? 'NORMAL' : config.defaultSpeed
   let custom = {}
 
   if (typeof speedInput === 'string' && speedInput.trim().length > 0) {
-    mode = speedInput.trim().toUpperCase()
+    const upper = speedInput.trim().toUpperCase()
+    mode = upper === 'DEVICE' ? 'NORMAL' : upper
   } else if (speedInput && typeof speedInput === 'object' && !Array.isArray(speedInput)) {
     if (typeof speedInput.mode === 'string' && speedInput.mode.trim().length > 0) {
-      mode = speedInput.mode.trim().toUpperCase()
+      const upper = speedInput.mode.trim().toUpperCase()
+      mode = upper === 'DEVICE' ? 'NORMAL' : upper
     } else if (typeof speedInput.speed === 'string' && speedInput.speed.trim().length > 0) {
-      mode = speedInput.speed.trim().toUpperCase()
+      const upper = speedInput.speed.trim().toUpperCase()
+      mode = upper === 'DEVICE' ? 'NORMAL' : upper
     }
     custom = speedInput
   } else if (speedInput !== undefined && speedInput !== null) {
-    throw new Error('INVALID_SPEED: speed must be FAST, NORMAL, NATURAL, or a speed config object')
+    throw new Error('INVALID_SPEED: speed must be FAST, NORMAL, NATURAL, DEVICE, or a speed config object')
   }
 
   if (!SPEED_MODES.includes(mode)) {
@@ -344,6 +350,80 @@ function filterDefined(obj) {
   if (!obj || typeof obj !== 'object') return out
   for (const [k, v] of Object.entries(obj)) {
     if (v !== undefined && v !== null) out[k] = v
+  }
+  return out
+}
+
+export function buildTypeSpeedPayload(speedInput, config, inlineOverrides = {}) {
+  const inlineClean = filterDefined(inlineOverrides)
+  const hasInline = Object.keys(inlineClean).length > 0
+
+  if (speedInput === undefined || speedInput === null) {
+    if (config.defaultSpeed === 'DEVICE') {
+      if (!hasInline) return {}
+      const overrides = validateTimingOverrides(inlineClean)
+      return { speedConfig: overrides }
+    }
+    const profile = resolveSpeedProfile(undefined, config, inlineClean)
+    return { speed: profile.mode, speedConfig: profile }
+  }
+
+  if (typeof speedInput === 'string') {
+    const mode = speedInput.trim().toUpperCase()
+    if (mode.length === 0 || mode === 'DEVICE') {
+      if (!hasInline) return {}
+      return { speedConfig: validateTimingOverrides(inlineClean) }
+    }
+    if (!SPEED_MODES.includes(mode)) {
+      throw new Error(`INVALID_SPEED: unsupported mode "${mode}". Expected FAST, NORMAL, NATURAL, or DEVICE.`)
+    }
+    if (!hasInline) {
+      return { speed: mode }
+    }
+    const overrides = validateTimingOverrides(inlineClean)
+    return { speed: mode, speedConfig: overrides }
+  }
+
+  if (speedInput && typeof speedInput === 'object' && !Array.isArray(speedInput)) {
+    const rawMode =
+      typeof speedInput.mode === 'string' && speedInput.mode.trim().length > 0
+        ? speedInput.mode.trim().toUpperCase()
+        : typeof speedInput.speed === 'string' && speedInput.speed.trim().length > 0
+          ? speedInput.speed.trim().toUpperCase()
+          : undefined
+    if (rawMode && rawMode !== 'DEVICE' && !SPEED_MODES.includes(rawMode)) {
+      throw new Error(`INVALID_SPEED: unsupported mode "${rawMode}". Expected FAST, NORMAL, NATURAL, or DEVICE.`)
+    }
+    const merged = { ...filterDefined(speedInput), ...inlineClean }
+    delete merged.mode
+    delete merged.speed
+    const overrides = validateTimingOverrides(merged)
+    const out = {}
+    if (rawMode && rawMode !== 'DEVICE') {
+      out.speed = rawMode
+    } else if (config.defaultSpeed !== 'DEVICE' && rawMode !== 'DEVICE') {
+      out.speed = config.defaultSpeed
+    }
+    if (Object.keys(overrides).length > 0) {
+      out.speedConfig = overrides
+    }
+    return out
+  }
+
+  throw new Error('INVALID_SPEED: speed must be FAST, NORMAL, NATURAL, DEVICE, or a speed config object')
+}
+
+function validateTimingOverrides(raw) {
+  const out = {}
+  if (raw.charDelayMs !== undefined) out.charDelayMs = clampInt(raw.charDelayMs, 0, 0, 2000, 'charDelayMs')
+  if (raw.chunkDelayMs !== undefined) out.chunkDelayMs = clampInt(raw.chunkDelayMs, 0, 0, 2000, 'chunkDelayMs')
+  if (raw.chunkSize !== undefined) out.chunkSize = clampInt(raw.chunkSize, 1, 1, 256, 'chunkSize')
+  if (raw.jitterMs !== undefined) out.jitterMs = clampInt(raw.jitterMs, 0, 0, 1000, 'jitterMs')
+  if (raw.punctuationPauseMs !== undefined) {
+    out.punctuationPauseMs = clampInt(raw.punctuationPauseMs, 0, 0, 5000, 'punctuationPauseMs')
+  }
+  if (raw.newlinePauseMs !== undefined) {
+    out.newlinePauseMs = clampInt(raw.newlinePauseMs, 0, 0, 5000, 'newlinePauseMs')
   }
   return out
 }

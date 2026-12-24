@@ -9,23 +9,23 @@
         # Authentication token lookup order: explicit `token` -> env `tokenEnv` -> `tokenFile` -> ~/.dsh/keyboard-controller-token
         tokenEnv: "DSH_KEYBOARD_TOKEN"
         tokenFile: ""
-        # Default speed preset: FAST | NORMAL | NATURAL
-        defaultSpeed: "NORMAL"
-        # Default NATURAL mode timing (ms)
+        # Default speed preset: DEVICE (follow phone App mode & sliders) | FAST | NORMAL | NATURAL
+        defaultSpeed: "DEVICE"
+        # Used when defaultSpeed is explicitly set to NATURAL, or when Agent passes overrides
         natural:
-          charDelayMs: 65
+          charDelayMs: 90
           jitterMs: 25
-          punctuationPauseMs: 220
-          newlinePauseMs: 280
-        # Default FAST / NORMAL chunking settings (ms / Unicode graphemes)
+          punctuationPauseMs: 260
+          newlinePauseMs: 340
+        # Used when defaultSpeed is explicitly set to FAST / NORMAL
         fast:
           chunkSize: 24
           chunkDelayMs: 12
         normal:
           chunkSize: 1
-          chunkDelayMs: 28
-          punctuationPauseMs: 70
-          newlinePauseMs: 110
+          chunkDelayMs: 45
+          punctuationPauseMs: 120
+          newlinePauseMs: 180
         # Compatibility & safety
         preferredMethod: "auto"
         autoPreferInputConnection: true

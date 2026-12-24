@@ -83,21 +83,21 @@ data class SpeedProfile(
         val DEFAULT_NORMAL = SpeedProfile(
             mode = SpeedMode.NORMAL,
             chunkSize = 1,
-            charDelayMs = 28,
-            chunkDelayMs = 28,
+            charDelayMs = 45,
+            chunkDelayMs = 45,
             jitterMs = 0,
-            punctuationPauseMs = 70,
-            newlinePauseMs = 110
+            punctuationPauseMs = 120,
+            newlinePauseMs = 180
         )
 
         val DEFAULT_NATURAL = SpeedProfile(
             mode = SpeedMode.NATURAL,
             chunkSize = 1,
-            charDelayMs = 65,
-            chunkDelayMs = 65,
+            charDelayMs = 90,
+            chunkDelayMs = 90,
             jitterMs = 25,
-            punctuationPauseMs = 220,
-            newlinePauseMs = 280
+            punctuationPauseMs = 260,
+            newlinePauseMs = 340
         )
 
         fun forMode(mode: SpeedMode): SpeedProfile = when (mode) {

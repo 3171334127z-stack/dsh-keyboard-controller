@@ -3,15 +3,16 @@
 ## 一、交付物清单
 
 - **DSH 插件源码**：`plugin/`
-- **DSH 插件离线安装包**：`dist/dsh-keyboard-controller-1.0.0.tgz`（`npm pack` 产物，零运行时依赖）
+- **DSH 插件离线包**：`dist/dsh-keyboard-controller-1.0.1.tgz`（`npm pack` 产物，零运行时依赖；默认 `defaultSpeed: "DEVICE"` 跟随手机端滑块）
 - **Android 伴随服务源码**：`android/`
-- **Android 安装包**：`dist/dsh-keyboard-controller-debug.apk`（`minSdk 26` / Android 8.0+，`targetSdk 35`，推荐使用 Android 13+ / API 33+ 获得完整 `AccessibilityInputConnection` 能力）
+- **Android 安装包**：`dist/dsh-keyboard-controller-debug.apk`（`minSdk 26` / Android 8.0+，`targetSdk 35`，`v1.0.1` / `versionCode 2`，修复 Android 15 顶部状态栏遮挡并支持 `NORMAL`/`NATURAL` 独立滑块）
 - **配置与调用示例**：`config/cordis.patch.example.yml`、`examples/tool-calls.json`、`examples/dsh-sdk-demo.mjs`
 
 ## 二、安装 Android 伴随服务 APK
 
 1. 将 `dist/dsh-keyboard-controller-debug.apk` 传输到手机并安装（允许安装来源）。
    - 该应用**不是输入法**，不会要求你在系统键盘设置中更换 Gboard / 搜狗 / 百度 / 微信输入法等默认输入法。
+   - 若从 `v1.0.0` 覆盖升级，升级后 Android 系统会自动关闭无障碍服务，请回系统设置重新开启一次。
 2. 打开 **DSH Keyboard Controller** 应用：
    - 点击 **无障碍设置**，找到并启用 **DSH Keyboard Controller** 无障碍服务。
    - 返回应用，确认状态显示「无障碍服务：已开启」以及当前默认输入法名称（未更换）。
@@ -26,7 +27,7 @@
 ### 方式 A：从离线 tarball 安装（推荐，适用于 DSHA / DSH-Android / Termux / 桌面 DSH）
 
 ```sh
-dsh plugin --profile <你的profile名称> add ./dist/dsh-keyboard-controller-1.0.0.tgz
+dsh plugin --profile <你的profile名称> add ./dist/dsh-keyboard-controller-1.0.1.tgz
 ```
 
 ### 方式 B：从本地插件源码目录安装
@@ -35,7 +36,7 @@ dsh plugin --profile <你的profile名称> add ./dist/dsh-keyboard-controller-1.
 dsh plugin --profile <你的profile名称> add ./plugin
 ```
 
-> 在手机端 DSHA / DSH-Android 中，也可直接通过内置「插件管理 → 本地导入」选择 `dsh-keyboard-controller-1.0.0.tgz`。
+> 在手机端 DSHA / DSH-Android 中，也可直接通过内置「插件管理 → 本地导入」选择 `dsh-keyboard-controller-1.0.1.tgz`。
 
 ### 配置认证令牌
 
@@ -63,9 +64,9 @@ dsh --profile <你的profile名称> --dump-config | grep keyboard-controller
 
 > 调用 `keyboard_status` 检查手机键盘控制状态。
 
-## 四、真实手机验证清单（请在真机逐项测试）
+## 四、真实手机验证清单
 
-> 诚实说明：当前开发构建环境为远程 Linux 虚拟机，未连接实体 Android 手机，也无 KVM/模拟器。以下项目尚未在本环境执行真机交互，请在安装 APK 后按此清单完成验收：
+> 说明：自动化构建环境为远程 Linux 虚拟机，未直连实体 Android 手机；`v1.0.0` 已由用户真机反馈通过 `INPUT_CONNECTION` 通道完成 `174/174 (100%)` 输入。`v1.0.1` 的顶部状态栏边距适配与 `NORMAL`/`NATURAL` 手机端滑块联动建议在升级后按以下清单复测：
 
 1. **输入法未更换验证**：打开 Gboard / 搜狗 / 微信输入法等日常键盘，调用 `keyboard_status()` 确认 `activeIme.replacedByController === false` 且名称与当前输入法一致。
 2. **内置测试区（App 首页底部）**：

@@ -50,6 +50,53 @@ class LocalControlServerAndAuthTest {
     }
 
     @Test
+    fun protocolCodecHonorsDeviceAndPerModeFallbacks() {
+        val phoneDefault = com.dsh.keyboardcontroller.engine.SpeedProfile(
+            mode = SpeedMode.NORMAL,
+            chunkSize = 1,
+            charDelayMs = 115,
+            chunkDelayMs = 115,
+            jitterMs = 0,
+            punctuationPauseMs = 240,
+            newlinePauseMs = 310
+        )
+        val phoneNatural = com.dsh.keyboardcontroller.engine.SpeedProfile(
+            mode = SpeedMode.NATURAL,
+            chunkSize = 1,
+            charDelayMs = 140,
+            chunkDelayMs = 140,
+            jitterMs = 35,
+            punctuationPauseMs = 360,
+            newlinePauseMs = 420
+        )
+
+        val omitted = ProtocolCodec.parseTypeRequest(
+            JSONObject().put("text", "你好"),
+            defaultSpeedProfile = phoneDefault,
+            modeFallback = { if (it == SpeedMode.NATURAL) phoneNatural else phoneDefault }
+        )
+        assertEquals(SpeedMode.NORMAL, omitted.speedProfile.mode)
+        assertEquals(115L, omitted.speedProfile.charDelayMs)
+        assertEquals(240L, omitted.speedProfile.punctuationPauseMs)
+
+        val explicitDevice = ProtocolCodec.parseTypeRequest(
+            JSONObject().put("text", "你好").put("speed", "DEVICE"),
+            defaultSpeedProfile = phoneDefault,
+            modeFallback = { if (it == SpeedMode.NATURAL) phoneNatural else phoneDefault }
+        )
+        assertEquals(115L, explicitDevice.speedProfile.charDelayMs)
+
+        val naturalModeOnly = ProtocolCodec.parseTypeRequest(
+            JSONObject().put("text", "你好").put("speed", "NATURAL"),
+            defaultSpeedProfile = phoneDefault,
+            modeFallback = { if (it == SpeedMode.NATURAL) phoneNatural else phoneDefault }
+        )
+        assertEquals(SpeedMode.NATURAL, naturalModeOnly.speedProfile.mode)
+        assertEquals(140L, naturalModeOnly.speedProfile.charDelayMs)
+        assertEquals(35L, naturalModeOnly.speedProfile.jitterMs)
+    }
+
+    @Test
     fun serverEnforcesAuthAndRoutesCommandsOverLoopback() {
         val token = AuthTokenHelper.generateToken()
         var lastTypedText = ""

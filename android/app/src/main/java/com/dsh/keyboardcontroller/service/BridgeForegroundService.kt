@@ -261,6 +261,7 @@ class BridgeForegroundService : Service(), ControlApiHandler {
             .put("focus", ProtocolCodec.focusToJson(focus))
             .put("focusedEditable", focus.hasFocus && (focus.isEditable || focus.inputConnectionAvailable) && !focus.isPassword)
             .put("defaultSpeed", prefs.defaultSpeedMode.name)
+            .put("effectiveSpeed", ProtocolCodec.speedProfileToJson(prefs.defaultSpeedProfile()))
             .put("allowClipboardFallback", prefs.allowClipboardFallback)
             .put("task", ProtocolCodec.progressToJson(progress))
             .put("capabilities", JSONObject()
@@ -276,7 +277,11 @@ class BridgeForegroundService : Service(), ControlApiHandler {
 
     override fun handleType(body: JSONObject): HttpResponseData {
         val req = try {
-            ProtocolCodec.parseTypeRequest(body, defaultSpeedProfile = prefs.defaultSpeedProfile())
+            ProtocolCodec.parseTypeRequest(
+                body,
+                defaultSpeedProfile = prefs.defaultSpeedProfile(),
+                modeFallback = { mode -> prefs.speedProfileForMode(mode) }
+            )
         } catch (e: ProtocolCodec.TextTooLongException) {
             return HttpResponseData(400, "Bad Request", ProtocolCodec.errorJson(ErrorCodes.TEXT_TOO_LONG, e.message ?: "Text too long"))
         } catch (e: Exception) {

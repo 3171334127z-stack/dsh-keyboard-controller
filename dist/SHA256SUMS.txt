@@ -1,2 +1,2 @@
-9c8de5cc8f36327f079944d1b2ddd057d0c32f79043c2d868380433265ae7ff6  dsh-keyboard-controller-1.0.0.tgz
-2a07b0f9183040f6c3985e4cad1032561149a70726d1d3d251ad50c727eecd51  dsh-keyboard-controller-debug.apk
+07911887b147479a58a48665602e0464726f35e6073d1645b50ad1851964923a  dsh-keyboard-controller-1.0.1.tgz
+03e72eff7c0a5cafde1ed77cbd49893724822416ea5a8a9bae81a798b0175e41  dsh-keyboard-controller-debug.apk

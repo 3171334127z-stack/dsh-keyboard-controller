@@ -15,6 +15,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -23,6 +25,7 @@ import com.dsh.keyboardcontroller.data.ControllerPrefs
 import com.dsh.keyboardcontroller.databinding.ActivityMainBinding
 import com.dsh.keyboardcontroller.engine.AuthTokenHelper
 import com.dsh.keyboardcontroller.engine.SpeedMode
+import com.dsh.keyboardcontroller.engine.SpeedProfile
 import com.dsh.keyboardcontroller.engine.TypingState
 import com.dsh.keyboardcontroller.service.BridgeForegroundService
 import com.dsh.keyboardcontroller.service.BridgeRuntimeState
@@ -38,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: ControllerPrefs
     private var tokenRevealed = false
+    private var updatingSliders = false
 
     private val notificationPermLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -48,12 +52,35 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applySystemBarInsets()
         prefs = ControllerPrefs(this)
 
         maybeRequestNotificationPermission()
         loadPrefsIntoUi()
         bindControls()
         observeRuntimeState()
+    }
+
+    private fun applySystemBarInsets() {
+        val baseLeft = binding.rootContent.paddingLeft
+        val baseTop = binding.rootContent.paddingTop
+        val baseRight = binding.rootContent.paddingRight
+        val baseBottom = binding.rootContent.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootScroll) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            binding.rootContent.setPadding(
+                baseLeft + bars.left,
+                baseTop + bars.top,
+                baseRight + bars.right,
+                baseBottom + bars.bottom
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.rootScroll)
     }
 
     override fun onResume() {
@@ -82,11 +109,7 @@ class MainActivity : AppCompatActivity() {
             SpeedMode.NATURAL -> binding.chipSpeedNatural.isChecked = true
         }
 
-        binding.sliderCharDelay.value = prefs.naturalCharDelayMs.toFloat().coerceIn(0f, 300f)
-        binding.sliderJitter.value = prefs.naturalJitterMs.toFloat().coerceIn(0f, 150f)
-        binding.sliderPunctPause.value = prefs.naturalPunctuationPauseMs.toFloat().coerceIn(0f, 1000f)
-        binding.sliderNewlinePause.value = prefs.naturalNewlinePauseMs.toFloat().coerceIn(0f, 1000f)
-        updateSliderLabels()
+        syncSlidersForMode(prefs.defaultSpeedMode)
         renderToken()
     }
 
@@ -156,23 +179,45 @@ class MainActivity : AppCompatActivity() {
                 else -> SpeedMode.NORMAL
             }
             prefs.defaultSpeedMode = mode
+            syncSlidersForMode(mode)
         }
 
         binding.sliderCharDelay.addOnChangeListener { _, value, _ ->
-            prefs.naturalCharDelayMs = value.toLong()
-            updateSliderLabels()
+            if (updatingSliders) return@addOnChangeListener
+            val ms = value.toLong()
+            when (prefs.defaultSpeedMode) {
+                SpeedMode.NORMAL -> prefs.normalCharDelayMs = ms
+                SpeedMode.NATURAL -> prefs.naturalCharDelayMs = ms
+                SpeedMode.FAST -> Unit
+            }
+            updateSliderLabels(prefs.defaultSpeedMode)
         }
         binding.sliderJitter.addOnChangeListener { _, value, _ ->
-            prefs.naturalJitterMs = value.toLong()
-            updateSliderLabels()
+            if (updatingSliders) return@addOnChangeListener
+            if (prefs.defaultSpeedMode == SpeedMode.NATURAL) {
+                prefs.naturalJitterMs = value.toLong()
+            }
+            updateSliderLabels(prefs.defaultSpeedMode)
         }
         binding.sliderPunctPause.addOnChangeListener { _, value, _ ->
-            prefs.naturalPunctuationPauseMs = value.toLong()
-            updateSliderLabels()
+            if (updatingSliders) return@addOnChangeListener
+            val ms = value.toLong()
+            when (prefs.defaultSpeedMode) {
+                SpeedMode.NORMAL -> prefs.normalPunctuationPauseMs = ms
+                SpeedMode.NATURAL -> prefs.naturalPunctuationPauseMs = ms
+                SpeedMode.FAST -> Unit
+            }
+            updateSliderLabels(prefs.defaultSpeedMode)
         }
         binding.sliderNewlinePause.addOnChangeListener { _, value, _ ->
-            prefs.naturalNewlinePauseMs = value.toLong()
-            updateSliderLabels()
+            if (updatingSliders) return@addOnChangeListener
+            val ms = value.toLong()
+            when (prefs.defaultSpeedMode) {
+                SpeedMode.NORMAL -> prefs.normalNewlinePauseMs = ms
+                SpeedMode.NATURAL -> prefs.naturalNewlinePauseMs = ms
+                SpeedMode.FAST -> Unit
+            }
+            updateSliderLabels(prefs.defaultSpeedMode)
         }
 
         binding.btnTaskPause.setOnClickListener {
@@ -210,11 +255,44 @@ class MainActivity : AppCompatActivity() {
         prefs.lanMode = binding.switchLanMode.isChecked
     }
 
-    private fun updateSliderLabels() {
-        binding.labelCharDelay.text = getString(R.string.label_char_delay_fmt, prefs.naturalCharDelayMs)
-        binding.labelJitter.text = getString(R.string.label_jitter_fmt, prefs.naturalJitterMs)
-        binding.labelPunctPause.text = getString(R.string.label_punct_pause_fmt, prefs.naturalPunctuationPauseMs)
-        binding.labelNewlinePause.text = getString(R.string.label_newline_pause_fmt, prefs.naturalNewlinePauseMs)
+    private fun snapSlider(value: Long, max: Float, step: Float): Float {
+        val clamped = value.toFloat().coerceIn(0f, max)
+        return (Math.round(clamped / step) * step).coerceIn(0f, max)
+    }
+
+    private fun syncSlidersForMode(mode: SpeedMode) {
+        updatingSliders = true
+        try {
+            val profile = prefs.speedProfileForMode(mode)
+            val editableDelay = mode != SpeedMode.FAST
+            val editableJitter = mode == SpeedMode.NATURAL
+
+            binding.sliderCharDelay.isEnabled = editableDelay
+            binding.sliderJitter.isEnabled = editableJitter
+            binding.sliderPunctPause.isEnabled = editableDelay
+            binding.sliderNewlinePause.isEnabled = editableDelay
+
+            binding.sliderCharDelay.value = snapSlider(profile.charDelayMs, 500f, 5f)
+            binding.sliderJitter.value = snapSlider(profile.jitterMs, 150f, 5f)
+            binding.sliderPunctPause.value = snapSlider(profile.punctuationPauseMs, 1000f, 10f)
+            binding.sliderNewlinePause.value = snapSlider(profile.newlinePauseMs, 1000f, 10f)
+        } finally {
+            updatingSliders = false
+        }
+        updateSliderLabels(mode)
+    }
+
+    private fun updateSliderLabels(mode: SpeedMode) {
+        val p: SpeedProfile = prefs.speedProfileForMode(mode)
+        binding.labelCharDelay.text = getString(R.string.label_char_delay_fmt, p.charDelayMs)
+        binding.labelJitter.text = getString(R.string.label_jitter_fmt, p.jitterMs)
+        binding.labelPunctPause.text = getString(R.string.label_punct_pause_fmt, p.punctuationPauseMs)
+        binding.labelNewlinePause.text = getString(R.string.label_newline_pause_fmt, p.newlinePauseMs)
+        binding.textSpeedSummary.text = when (mode) {
+            SpeedMode.FAST -> getString(R.string.speed_summary_fast, p.chunkSize, p.chunkDelayMs)
+            SpeedMode.NORMAL -> getString(R.string.speed_summary_normal, p.charDelayMs, p.punctuationPauseMs, p.newlinePauseMs)
+            SpeedMode.NATURAL -> getString(R.string.speed_summary_natural, p.charDelayMs, p.jitterMs, p.punctuationPauseMs, p.newlinePauseMs)
+        }
     }
 
     private fun renderToken() {
